@@ -2,34 +2,37 @@
 'use client';
 
 import { useEffect, useState, useCallback } from 'react';
-import axios from 'axios';
+import { useRouter } from 'next/navigation';
 import CreatePost from '../../components/CreatePost';
+import PostCard from '../../components/PostCard';
+import api from '../../lib/api';
+import { getApiError } from '../../lib/api';
 
 const FeedPage = () => {
   const [posts, setPosts] = useState([]);
   const [isLoading, setIsLoading] = useState(true);
   const [error, setError] = useState(null);
+  const router = useRouter();
 
   // Use useCallback to memoize the fetchPosts function
   const fetchPosts = useCallback(async () => {
     setIsLoading(true);
     setError(null);
     try {
-      const token = localStorage.getItem('token');
-      const config = {
-        headers: {
-          'x-auth-token': token,
-        },
-      };
-      const res = await axios.get('http://localhost:5000/api/posts', config);
+      const res = await api.get('/posts');
       setPosts(res.data);
     } catch (err) {
       console.error('Error fetching posts:', err);
-      setError('Could not load posts. Please try refreshing the page.');
+      if (err.response?.status === 401) {
+        window.localStorage.removeItem('token');
+        router.replace('/login');
+      } else {
+        setError(getApiError(err, 'Could not load posts. Please try refreshing the page.'));
+      }
     } finally {
       setIsLoading(false);
     }
-  }, []);
+  }, [router]);
 
   useEffect(() => {
     fetchPosts();
@@ -42,7 +45,7 @@ const FeedPage = () => {
 
   return (
     <div>
-      <h1 className="text-3xl font-bold mb-6">Home Feed</h1>
+      <h1 className="mb-6 text-3xl font-bold">Home Feed</h1>
       <CreatePost onPostCreated={handlePostCreated} />
 
       {/* Post List */}
@@ -52,15 +55,7 @@ const FeedPage = () => {
         {!isLoading && !error && posts.length === 0 && (
           <p className="text-center text-gray-500">No posts yet. Be the first to share!</p>
         )}
-        {posts.map((post) => (
-          <div key={post._id} className="bg-white p-4 rounded-lg shadow-md">
-            <div className="font-bold text-gray-800">{post.author.username}</div>
-            <p className="text-gray-600 mt-2">{post.textContent}</p>
-            <div className="text-xs text-gray-400 mt-2">
-              {new Date(post.createdAt).toLocaleString()}
-            </div>
-          </div>
-        ))}
+        {posts.map((post) => <PostCard key={post._id} post={post} />)}
       </div>
     </div>
   );

@@ -2,8 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import axios from 'axios';
-import { useRouter } from 'next/navigation'; 
+import { useRouter } from 'next/navigation';
+import api, { getApiError } from '../lib/api';
 
 const LoginPage = () => {
   const [formData, setFormData] = useState({
@@ -11,6 +11,8 @@ const LoginPage = () => {
     password: '',
   });
   const router = useRouter(); 
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -18,24 +20,17 @@ const LoginPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setIsLoading(true);
     try {
-
-      const res = await axios.post('http://localhost:5000/api/auth/login', formData);
+      const res = await api.post('/auth/login', formData);
       const { token } = res.data;
-
-
-      localStorage.setItem('token', token);
-
-      axios.defaults.headers.common['x-auth-token'] = token;
-      
-      alert('Login successful!');
-
-      
+      window.localStorage.setItem('token', token);
       router.push('/feed');
-
     } catch (err) {
-      console.error(err.response.data);
-      alert('Login failed: ' + err.response.data.msg);
+      setError(getApiError(err, 'Login failed. Please try again.'));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -54,13 +49,14 @@ const LoginPage = () => {
             <input id="password" name="password" type="password" required value={formData.password} onChange={handleChange} className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500" />
           </div>
           <div>
-            <button type="submit" className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
-              Log In
+            {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
+            <button type="submit" disabled={isLoading} className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500">
+              {isLoading ? 'Please wait...' : 'Log In'}
             </button>
           </div>
         </form>
         <p className="mt-4 text-center text-sm text-gray-600">
-          Don't have an account?{' '}
+          Don&apos;t have an account?{' '}
           <Link href="/register" className="font-medium text-blue-600 hover:text-blue-500">
             Sign up
           </Link>

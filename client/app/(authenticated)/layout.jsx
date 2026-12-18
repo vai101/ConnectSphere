@@ -1,19 +1,32 @@
-// app/(authenticated)/layout.jsx
-import Navbar from '../components/Navbar'; 
+'use client';
+
+import { useEffect, useState } from 'react';
+import { useRouter } from 'next/navigation';
+import Navbar from '../components/Navbar';
+import UnreadMessagesProvider from '../components/UnreadMessagesProvider';
 
 export default function AuthenticatedLayout({ children }) {
+  const router = useRouter();
+  const [ready, setReady] = useState(false);
+
+  useEffect(() => {
+    if (!window.localStorage.getItem('token')) {
+      router.replace('/login');
+      return;
+    }
+    setReady(true);
+  }, [router]);
+
+  if (!ready) return <main className="min-h-screen bg-gray-100 pt-24 text-center text-gray-600">Checking your session…</main>;
+
   return (
-    <div className="bg-gray-100 min-h-screen">
+    <UnreadMessagesProvider>
+    <div className="min-h-screen bg-gray-100">
       <Navbar />
-      <div className="flex pt-16">
-        <aside className="w-64 hidden md:block bg-white p-4">
-         
-          <h2 className="font-bold">Sidebar</h2>
-        </aside>
-        <main className="flex-1 p-6">
-          {children}
-        </main>
+      <div className="mx-auto max-w-5xl px-4 pb-8 pt-24 sm:px-6">
+        <main>{children}</main>
       </div>
     </div>
+    </UnreadMessagesProvider>
   );
 }

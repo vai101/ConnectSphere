@@ -13,7 +13,7 @@ const HeroSection = () => {
           transition={{ duration: 0.8 }}
           className="text-4xl md:text-6xl font-extrabold text-gray-900 leading-tight"
         >
-          Connect, Share, and Go Live.
+          Connect and Share.
         </motion.h1>
         <motion.p
           initial={{ opacity: 0, y: 20 }}
@@ -21,7 +21,7 @@ const HeroSection = () => {
           transition={{ duration: 0.8, delay: 0.2 }}
           className="mt-4 text-lg md:text-xl text-gray-600 max-w-2xl mx-auto"
         >
-          Join a new generation of social interaction. Create your space, chat in real-time, and broadcast your moments to the world.
+          Create an account, share what is on your mind, and catch up with the latest posts from the community.
         </motion.p>
         <motion.a
           initial={{ opacity: 0, scale: 0.8 }}

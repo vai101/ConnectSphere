@@ -2,7 +2,8 @@
 
 import Link from 'next/link';
 import { useState } from 'react';
-import axios from 'axios'; 
+import api, { getApiError } from '../lib/api';
+import { useRouter } from 'next/navigation';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -10,6 +11,9 @@ const RegisterPage = () => {
     email: '',
     password: '',
   });
+  const [error, setError] = useState('');
+  const [isLoading, setIsLoading] = useState(false);
+  const router = useRouter();
 
   const handleChange = (e) => {
     setFormData({ ...formData, [e.target.name]: e.target.value });
@@ -17,13 +21,15 @@ const RegisterPage = () => {
 
   const handleSubmit = async (e) => {
     e.preventDefault();
+    setError('');
+    setIsLoading(true);
     try {
-      const res = await axios.post('http://localhost:5000/api/auth/register', formData);
-      console.log(res.data); 
-      alert('Registration successful!');
+      await api.post('/auth/register', formData);
+      router.push('/login');
     } catch (err) {
-      console.error(err.response.data);
-      alert('Registration failed: ' + err.response.data.msg);
+      setError(getApiError(err, 'Registration failed. Please try again.'));
+    } finally {
+      setIsLoading(false);
     }
   };
 
@@ -32,6 +38,10 @@ const RegisterPage = () => {
       <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
         <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">Join ConnectSphere</h2>
         <form onSubmit={handleSubmit} className="space-y-6">
+          <div>
+            <label htmlFor="username" className="block text-sm font-medium text-gray-700">Username</label>
+            <input id="username" name="username" type="text" minLength={3} maxLength={30} required value={formData.username} onChange={handleChange} className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500" />
+          </div>
           <div>
             <label htmlFor="email" className="block text-sm font-medium text-gray-700">
               Email address
@@ -47,20 +57,6 @@ const RegisterPage = () => {
             />
           </div>
           <div>
-            <label htmlFor="username" className="block text-sm font-medium text-gray-700">
-              Username
-            </label>
-            <input
-              id="username"
-              name="username"
-              type="text"
-              required
-              value={formData.username}
-              onChange={handleChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-          <div>
             <label htmlFor="password" className="block text-sm font-medium text-gray-700">
               Password
             </label>
@@ -68,6 +64,7 @@ const RegisterPage = () => {
               id="password"
               name="password"
               type="password"
+              minLength={8}
               required
               value={formData.password}
               onChange={handleChange}
@@ -75,11 +72,13 @@ const RegisterPage = () => {
             />
           </div>
           <div>
+            {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
             <button
               type="submit"
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
+              disabled={isLoading}
+              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
             >
-              Create Account
+              {isLoading ? 'Please wait...' : 'Create Account'}
             </button>
           </div>
         </form>

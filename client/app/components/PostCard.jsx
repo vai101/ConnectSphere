@@ -1,6 +1,7 @@
 'use client';
 
 import Link from 'next/link';
+import { Heart, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import api, { assetUrl, getApiError } from '../lib/api';
 
@@ -30,28 +31,28 @@ export default function PostCard({ post }) {
   };
 
   return (
-    <article className="rounded-xl bg-white p-4 shadow-sm">
+    <article className="surface-card p-5 sm:p-6">
       <div className="flex items-center gap-3">
-        {post.author?.avatarUrl ? <img src={assetUrl(post.author.avatarUrl)} alt="" className="h-10 w-10 rounded-full object-cover" /> : <div className="grid h-10 w-10 place-items-center rounded-full bg-blue-100 font-semibold text-blue-700">{post.author?.username?.[0]?.toUpperCase() || '?'}</div>}
+        {post.author?.avatarUrl ? <img src={assetUrl(post.author.avatarUrl)} alt="" className="h-11 w-11 rounded-2xl object-cover ring-2 ring-brand-50" /> : <div className="grid h-11 w-11 place-items-center rounded-2xl bg-gradient-to-br from-brand-100 to-aqua-100 font-bold text-brand-700">{post.author?.username?.[0]?.toUpperCase() || '?'}</div>}
         <div>
-          <Link href={`/profile/${encodeURIComponent(post.author?.username || '')}`} className="font-semibold text-gray-900 hover:underline">{post.author?.username || 'Former member'}</Link>
-          <p className="text-xs text-gray-500">{new Date(post.createdAt).toLocaleString()}</p>
+          <Link href={`/profile/${encodeURIComponent(post.author?.username || '')}`} className="font-bold text-slate-800 hover:text-brand-700">{post.author?.username || 'Former member'}</Link>
+          <p className="mt-0.5 text-xs text-slate-400">{new Date(post.createdAt).toLocaleString()}</p>
         </div>
       </div>
-      {post.textContent && <p className="my-4 whitespace-pre-wrap text-gray-800">{post.textContent}</p>}
-      {post.imageUrl && <img src={assetUrl(post.imageUrl)} alt="Post attachment" className="max-h-[600px] w-full rounded-lg object-contain" />}
-      <div className="mt-3 flex items-center justify-between border-b pb-2 text-sm text-gray-500"><span>{likeCount} likes</span><span>{comments.length} comments</span></div>
-      <div className="flex border-b py-1">
-        <button type="button" onClick={toggleLike} className={`flex-1 rounded-md py-2 text-sm font-medium hover:bg-gray-50 ${liked ? 'text-blue-700' : 'text-gray-600'}`}>{liked ? 'Liked' : 'Like'}</button>
-        <a href={`#comment-${post._id}`} className="flex-1 rounded-md py-2 text-center text-sm font-medium text-gray-600 hover:bg-gray-50">Comment</a>
+      {post.textContent && <p className="my-5 whitespace-pre-wrap text-[15px] leading-7 text-slate-700">{post.textContent}</p>}
+      {post.imageUrl && <div className="-mx-5 overflow-hidden bg-slate-50 sm:-mx-6"><img src={assetUrl(post.imageUrl)} alt="Post attachment" className="max-h-[600px] w-full object-contain" /></div>}
+      <div className="mt-4 flex items-center justify-between border-b border-slate-100 pb-3 text-xs font-medium text-slate-400"><span>{likeCount} {likeCount === 1 ? 'like' : 'likes'}</span><span>{comments.length} {comments.length === 1 ? 'comment' : 'comments'}</span></div>
+      <div className="flex gap-2 border-b border-slate-100 py-2">
+        <button type="button" onClick={toggleLike} className={`flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold transition hover:bg-slate-50 ${liked ? 'text-coral-600' : 'text-slate-500'}`}><Heart size={17} fill={liked ? 'currentColor' : 'none'} />{liked ? 'Liked' : 'Like'}</button>
+        <a href={`#comment-${post._id}`} className="flex flex-1 items-center justify-center gap-2 rounded-xl py-2.5 text-sm font-semibold text-slate-500 transition hover:bg-brand-50 hover:text-brand-700"><MessageCircle size={17} />Comment</a>
       </div>
-      <div className="mt-3 space-y-2">
-        {comments.map((item) => <p key={item._id || `${item.createdAt}-${item.text}`} className="rounded-lg bg-gray-50 px-3 py-2 text-sm"><span className="mr-2 font-semibold">{item.author?.username || 'Member'}</span>{item.text}</p>)}
+      <div className="mt-4 space-y-2.5">
+        {comments.map((item) => <p key={item._id || `${item.createdAt}-${item.text}`} className="rounded-xl bg-slate-50 px-4 py-3 text-sm leading-6 text-slate-600"><span className="mr-2 font-bold text-slate-800">{item.author?.username || 'Member'}</span>{item.text}</p>)}
       </div>
-      {error && <p role="alert" className="mt-2 text-sm text-red-600">{error}</p>}
-      <form id={`comment-${post._id}`} onSubmit={addComment} className="mt-3 flex gap-2">
-        <input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Write a comment..." className="min-w-0 flex-1 rounded-full bg-gray-100 px-4 py-2 text-sm outline-none focus:ring-2 focus:ring-blue-300" />
-        <button disabled={!comment.trim()} className="text-sm font-semibold text-blue-700 disabled:text-gray-400">Send</button>
+      {error && <p role="alert" className="mt-3 text-sm text-coral-600">{error}</p>}
+      <form id={`comment-${post._id}`} onSubmit={addComment} className="mt-4 flex gap-2">
+        <input value={comment} onChange={(e) => setComment(e.target.value)} maxLength={1000} placeholder="Write a comment..." className="min-w-0 flex-1 rounded-xl border border-slate-200 bg-white px-4 py-2.5 text-sm outline-none transition focus:border-brand-400 focus:ring-4 focus:ring-brand-50" />
+        <button disabled={!comment.trim()} className="rounded-xl px-3 text-sm font-bold text-brand-700 hover:bg-brand-50 disabled:text-slate-300">Send</button>
       </form>
     </article>
   );

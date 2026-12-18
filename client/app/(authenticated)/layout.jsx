@@ -17,16 +17,16 @@ export default function AuthenticatedLayout({ children }) {
     setReady(true);
   }, [router]);
 
-  if (!ready) return <main className="min-h-screen bg-gray-100 pt-24 text-center text-gray-600">Checking your session…</main>;
+  if (!ready) return <main className="grid min-h-screen place-items-center bg-canvas text-sm font-medium text-slate-500">Checking your session...</main>;
 
   return (
     <UnreadMessagesProvider>
-    <div className="min-h-screen bg-gray-100">
-      <Navbar />
-      <div className="mx-auto max-w-5xl px-4 pb-8 pt-24 sm:px-6">
-        <main>{children}</main>
+      <div className="min-h-screen bg-canvas">
+        <Navbar />
+        <div className="mx-auto max-w-[1440px] px-4 pb-12 pt-7 sm:px-7 lg:px-10 lg:pt-10">
+          <main>{children}</main>
+        </div>
       </div>
-    </div>
     </UnreadMessagesProvider>
   );
 }

@@ -4,6 +4,7 @@ import Link from 'next/link';
 import { useState } from 'react';
 import api, { getApiError } from '../lib/api';
 import { useRouter } from 'next/navigation';
+import AuthShell from '../components/AuthShell';
 
 const RegisterPage = () => {
   const [formData, setFormData] = useState({
@@ -34,62 +35,16 @@ const RegisterPage = () => {
   };
 
   return (
-    <div className="min-h-screen flex items-center justify-center bg-gray-50">
-      <div className="max-w-md w-full bg-white p-8 rounded-lg shadow-md">
-        <h2 className="text-2xl font-bold text-center text-gray-800 mb-6">Join ConnectSphere</h2>
-        <form onSubmit={handleSubmit} className="space-y-6">
-          <div>
-            <label htmlFor="username" className="block text-sm font-medium text-gray-700">Username</label>
-            <input id="username" name="username" type="text" minLength={3} maxLength={30} required value={formData.username} onChange={handleChange} className="mt-1 block w-full rounded-md border border-gray-300 px-3 py-2 shadow-sm focus:border-blue-500 focus:outline-none focus:ring-blue-500" />
-          </div>
-          <div>
-            <label htmlFor="email" className="block text-sm font-medium text-gray-700">
-              Email address
-            </label>
-            <input
-              id="email"
-              name="email"
-              type="email"
-              required
-              value={formData.email}
-              onChange={handleChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-          <div>
-            <label htmlFor="password" className="block text-sm font-medium text-gray-700">
-              Password
-            </label>
-            <input
-              id="password"
-              name="password"
-              type="password"
-              minLength={8}
-              required
-              value={formData.password}
-              onChange={handleChange}
-              className="mt-1 block w-full px-3 py-2 border border-gray-300 rounded-md shadow-sm placeholder-gray-400 focus:outline-none focus:ring-blue-500 focus:border-blue-500"
-            />
-          </div>
-          <div>
-            {error && <p role="alert" className="mb-3 text-sm text-red-600">{error}</p>}
-            <button
-              type="submit"
-              disabled={isLoading}
-              className="w-full flex justify-center py-2 px-4 border border-transparent rounded-md shadow-sm text-sm font-medium text-white bg-blue-500 hover:bg-blue-600 disabled:opacity-60 focus:outline-none focus:ring-2 focus:ring-offset-2 focus:ring-blue-500"
-            >
-              {isLoading ? 'Please wait...' : 'Create Account'}
-            </button>
-          </div>
-        </form>
-        <p className="mt-4 text-center text-sm text-gray-600">
-          Already have an account?{' '}
-          <Link href="/login" className="font-medium text-blue-600 hover:text-blue-500">
-            Log in
-          </Link>
-        </p>
-      </div>
-    </div>
+    <AuthShell eyebrow="Join ConnectSphere" title="Make a little room for your people." description="Create an account and start sharing with your community.">
+      <form onSubmit={handleSubmit} className="space-y-4">
+        <div><label htmlFor="username" className="mb-2 block text-sm font-semibold text-slate-700">Username</label><input id="username" name="username" type="text" minLength={3} maxLength={30} autoComplete="username" required value={formData.username} onChange={handleChange} className="field" placeholder="Choose a username" /></div>
+        <div><label htmlFor="email" className="mb-2 block text-sm font-semibold text-slate-700">Email address</label><input id="email" name="email" type="email" autoComplete="email" required value={formData.email} onChange={handleChange} className="field" placeholder="you@example.com" /></div>
+        <div><label htmlFor="password" className="mb-2 block text-sm font-semibold text-slate-700">Password</label><input id="password" name="password" type="password" minLength={8} autoComplete="new-password" required value={formData.password} onChange={handleChange} className="field" placeholder="At least 8 characters" /></div>
+        {error && <p role="alert" className="rounded-xl bg-coral-50 px-4 py-3 text-sm text-coral-600">{error}</p>}
+        <button type="submit" disabled={isLoading} className="btn-primary w-full !py-3.5">{isLoading ? 'Creating your account...' : 'Create your account'}</button>
+      </form>
+      <p className="mt-7 text-center text-sm text-slate-500">Already with us? <Link href="/login" className="font-bold text-brand-700 hover:text-brand-600">Log in</Link></p>
+    </AuthShell>
   );
 };
 

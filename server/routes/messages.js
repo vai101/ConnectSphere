@@ -8,6 +8,9 @@ router.use(auth);
 
 router.get('/conversations', async (req, res) => {
   const me = req.user.id;
+  const currentUser = await User.findById(me).select('blockedUsers');
+  const blockedBy = await User.find({ blockedUsers: me }).distinct('_id');
+  const unavailable = new Set([...(currentUser?.blockedUsers || []).map(String), ...blockedBy.map(String)]);
   const messages = await Message.find({ $or: [{ sender: me }, { recipient: me }] }).sort({ createdAt: -1 }).limit(500);
   const latestByUser = new Map();
   for (const message of messages) {
@@ -15,7 +18,7 @@ router.get('/conversations', async (req, res) => {
     if (!latestByUser.has(otherId)) latestByUser.set(otherId, message);
   }
   const users = await User.find({ _id: { $in: [...latestByUser.keys()] } }).select('username avatarUrl');
-  res.json(users.map((user) => ({ user, lastMessage: latestByUser.get(user._id.toString()) })));
+  res.json(users.filter((user) => !unavailable.has(user._id.toString())).map((user) => ({ user, lastMessage: latestByUser.get(user._id.toString()) })));
 });
 
 router.get('/unread-count', async (req, res) => {
@@ -24,8 +27,12 @@ router.get('/unread-count', async (req, res) => {
 });
 
 router.get('/:userId', async (req, res) => {
-  const other = await User.findById(req.params.userId).select('username avatarUrl');
+  const other = await User.findById(req.params.userId).select('username avatarUrl blockedUsers privacy');
   if (!other) return res.status(404).json({ msg: 'User not found.' });
+  const meUser = await User.findById(req.user.id).select('blockedUsers');
+  const blockedByOther = other.blockedUsers.some((id) => String(id) === req.user.id);
+  const blockedByMe = meUser.blockedUsers.some((id) => String(id) === String(other._id));
+  if (!other.privacy?.allowMessages || blockedByOther || blockedByMe) return res.status(403).json({ msg: 'This conversation is unavailable.' });
   const me = req.user.id;
   const messages = await Message.find({ $or: [
     { sender: me, recipient: other._id }, { sender: other._id, recipient: me },

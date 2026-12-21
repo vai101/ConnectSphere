@@ -11,6 +11,12 @@ const UserSchema = new mongoose.Schema({
   coverUrl: { type: String, default: '' },
   followers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
   following: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  blockedUsers: [{ type: mongoose.Schema.Types.ObjectId, ref: 'User' }],
+  privacy: {
+    profileVisibility: { type: String, enum: ['public', 'followers'], default: 'public' },
+    allowMessages: { type: Boolean, default: true },
+    allowCalls: { type: Boolean, default: true },
+  },
 }, { timestamps: true });
 
 // Hash password before saving

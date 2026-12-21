@@ -2,7 +2,7 @@
 
 import Link from 'next/link';
 import { usePathname, useRouter } from 'next/navigation';
-import { Compass, Home, LogOut, Menu, MessageSquare, Radio, UserRound, Users, X } from 'lucide-react';
+import { Bell, Compass, Home, LogOut, Menu, MessageSquare, Radio, UserRound, Users, X } from 'lucide-react';
 import { useEffect, useState } from 'react';
 import api from '../lib/api';
 import { useUnreadMessages } from './UnreadMessagesProvider';
@@ -11,6 +11,7 @@ const navItems = [
   { href: '/feed', label: 'Feed', Icon: Home },
   { href: '/people', label: 'People', Icon: Users },
   { href: '/messages', label: 'Messages', Icon: MessageSquare },
+  { href: '/notifications', label: 'Notifications', Icon: Bell },
   { href: '/live', label: 'Live', Icon: Radio },
 ];
 
@@ -18,6 +19,7 @@ export default function Navbar() {
   const [isOpen, setIsOpen] = useState(false);
   const [isLoggedIn, setIsLoggedIn] = useState(false);
   const [username, setUsername] = useState('');
+  const [noticeCount, setNoticeCount] = useState(0);
   const { unreadCount } = useUnreadMessages();
   const router = useRouter();
   const pathname = usePathname();
@@ -25,7 +27,13 @@ export default function Navbar() {
   useEffect(() => {
     const token = Boolean(window.localStorage.getItem('token'));
     setIsLoggedIn(token);
-    if (token) api.get('/users/me').then(({ data }) => setUsername(data.username)).catch(() => {});
+    if (token) {
+      api.get('/users/me').then(({ data }) => setUsername(data.username)).catch(() => {});
+      const refresh = () => api.get('/notifications/unread-count').then(({ data }) => setNoticeCount(data.count)).catch(() => {});
+      refresh(); const timer = window.setInterval(refresh, 30000);
+      window.addEventListener('notifications:read', refresh);
+      return () => { window.clearInterval(timer); window.removeEventListener('notifications:read', refresh); };
+    }
   }, []);
 
   useEffect(() => { setIsOpen(false); }, [pathname]);
@@ -45,9 +53,11 @@ export default function Navbar() {
         return <Link key={href} href={href} className={`relative flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${active ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-brand-700'}`}>
           <Icon size={18} strokeWidth={active ? 2.4 : 2} />{label}
           {label === 'Messages' && unreadCount > 0 && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-coral-500 px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white shadow-sm">{unreadCount > 99 ? '99+' : unreadCount}</span>}
+          {label === 'Notifications' && noticeCount > 0 && <span className="absolute -right-1 -top-1 min-w-5 rounded-full bg-coral-500 px-1.5 py-0.5 text-center text-[10px] font-bold leading-4 text-white shadow-sm">{noticeCount > 99 ? '99+' : noticeCount}</span>}
         </Link>;
       })}
       {username && <Link href={`/profile/${encodeURIComponent(username)}`} className={`flex items-center gap-2 rounded-xl px-3 py-2.5 text-sm font-semibold transition ${pathname.startsWith('/profile') ? 'bg-brand-50 text-brand-700' : 'text-slate-600 hover:bg-slate-50 hover:text-brand-700'}`}><UserRound size={18} />Profile</Link>}
+      <Link href="/settings" className="rounded-xl px-3 py-2.5 text-sm font-semibold text-slate-600 hover:bg-slate-50 hover:text-brand-700">Settings</Link>
       <button onClick={handleLogout} className="ml-1 flex items-center gap-2 rounded-xl border border-coral-100 bg-coral-50 px-3.5 py-2.5 text-sm font-semibold text-coral-600 transition hover:bg-coral-100"><LogOut size={17} />Log out</button>
     </>
   ) : (

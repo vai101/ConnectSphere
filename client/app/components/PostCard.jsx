@@ -1,7 +1,7 @@
 'use client';
 
 import Link from 'next/link';
-import { Heart, MessageCircle } from 'lucide-react';
+import { Flag, Heart, MessageCircle } from 'lucide-react';
 import { useState } from 'react';
 import api, { assetUrl, getApiError } from '../lib/api';
 
@@ -30,6 +30,13 @@ export default function PostCard({ post }) {
     } catch (err) { setError(getApiError(err)); }
   };
 
+  const reportPost = async () => {
+    const reason = window.prompt('Why are you reporting this post?');
+    if (!reason?.trim()) return;
+    try { await api.post('/users/report', { postId: post._id, reason }); setError('Report submitted.'); }
+    catch (err) { setError(getApiError(err, 'Could not submit this report.')); }
+  };
+
   return (
     <article className="surface-card p-5 sm:p-6">
       <div className="flex items-center gap-3">
@@ -38,6 +45,7 @@ export default function PostCard({ post }) {
           <Link href={`/profile/${encodeURIComponent(post.author?.username || '')}`} className="font-bold text-slate-800 hover:text-brand-700">{post.author?.username || 'Former member'}</Link>
           <p className="mt-0.5 text-xs text-slate-400">{new Date(post.createdAt).toLocaleString()}</p>
         </div>
+        <button type="button" onClick={reportPost} className="ml-auto rounded-lg p-2 text-slate-400 hover:bg-coral-50 hover:text-coral-600" title="Report post" aria-label="Report post"><Flag size={17} /></button>
       </div>
       {post.textContent && <p className="my-5 whitespace-pre-wrap text-[15px] leading-7 text-slate-700">{post.textContent}</p>}
       {post.imageUrl && <div className="-mx-5 overflow-hidden bg-slate-50 sm:-mx-6"><img src={assetUrl(post.imageUrl)} alt="Post attachment" className="max-h-[600px] w-full object-contain" /></div>}

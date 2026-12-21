@@ -4,8 +4,19 @@ const auth = require('../middleware/auth');
 const upload = require('../middleware/upload');
 const Post = require('../models/Post');
 const User = require('../models/User');
+const Notification = require('../models/Notification');
 
 router.use(auth);
+
+async function canViewPost(post, viewerId) {
+  const [author, viewer] = await Promise.all([
+    User.findById(post.author).select('followers privacy blockedUsers'),
+    User.findById(viewerId).select('blockedUsers'),
+  ]);
+  if (!author || !viewer) return false;
+  if (author.blockedUsers.some((id) => String(id) === viewerId) || viewer.blockedUsers.some((id) => String(id) === String(author._id))) return false;
+  return author.privacy?.profileVisibility !== 'followers' || String(author._id) === viewerId || author.followers.some((id) => String(id) === viewerId);
+}
 
 router.post('/', upload.single('image'), async (req, res) => {
   const textContent = typeof req.body.textContent === 'string' ? req.body.textContent.trim() : '';
@@ -27,9 +38,14 @@ router.post('/', upload.single('image'), async (req, res) => {
 
 router.get('/', async (req, res) => {
   try {
-    const me = await User.findById(req.user.id).select('following');
+    const me = await User.findById(req.user.id).select('following blockedUsers');
     const followed = me?.following || [];
-    const filter = followed.length ? { author: { $in: [...followed, req.user.id] } } : {};
+    const excluded = me?.blockedUsers || [];
+    const [blockingMe, privateAuthors] = await Promise.all([
+      User.find({ blockedUsers: req.user.id }).distinct('_id'),
+      User.find({ 'privacy.profileVisibility': 'followers', _id: { $nin: [...followed, req.user.id] } }).distinct('_id'),
+    ]);
+    const filter = { author: { ...(followed.length ? { $in: [...followed, req.user.id] } : { $ne: null }), $nin: [...excluded, ...blockingMe, ...privateAuthors] } };
     const posts = await Post.find(filter)
       .sort({ createdAt: -1 }).limit(100)
       .populate('author', 'username avatarUrl')
@@ -45,10 +61,12 @@ router.post('/:id/like', async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
     if (!post) return res.status(404).json({ msg: 'Post not found.' });
+    if (!await canViewPost(post, req.user.id)) return res.status(404).json({ msg: 'Post not found.' });
     const index = post.likes.findIndex((id) => id.toString() === req.user.id);
     if (index >= 0) post.likes.splice(index, 1);
     else post.likes.push(req.user.id);
     await post.save();
+    if (index < 0 && String(post.author) !== req.user.id) await Notification.create({ recipient: post.author, actor: req.user.id, type: 'like', post: post._id });
     res.json({ liked: index < 0, likeCount: post.likes.length });
   } catch (err) {
     res.status(500).json({ msg: 'Could not update the like.' });
@@ -61,8 +79,10 @@ router.post('/:id/comments', async (req, res) => {
   try {
     const post = await Post.findById(req.params.id);
     if (!post) return res.status(404).json({ msg: 'Post not found.' });
+    if (!await canViewPost(post, req.user.id)) return res.status(404).json({ msg: 'Post not found.' });
     post.comments.push({ author: req.user.id, text });
     await post.save();
+    if (String(post.author) !== req.user.id) await Notification.create({ recipient: post.author, actor: req.user.id, type: 'comment', post: post._id });
     await post.populate('comments.author', 'username avatarUrl');
     res.status(201).json(post.comments[post.comments.length - 1]);
   } catch (err) {

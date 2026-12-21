@@ -8,6 +8,7 @@ const jwt = require('jsonwebtoken');
 const { Server } = require('socket.io');
 const User = require('./models/User');
 const Message = require('./models/Message');
+const Notification = require('./models/Notification');
 require('dotenv').config();
 
 const app = express();
@@ -23,6 +24,7 @@ app.use('/api/auth', require('./routes/auth'));
 app.use('/api/posts', require('./routes/posts'));
 app.use('/api/users', require('./routes/users'));
 app.use('/api/messages', require('./routes/messages'));
+app.use('/api/notifications', require('./routes/notifications'));
 
 app.get('/', (req, res) => res.json({ status: 'ok', service: 'ConnectSphere API' }));
 app.get('/api/health', (req, res) => res.json({ status: 'ok', database: mongoose.connection.readyState === 1 ? 'connected' : 'disconnected' }));
@@ -56,8 +58,9 @@ io.on('connection', async (socket) => {
   socket.on('chat:send', async ({ recipientId, text } = {}, acknowledge = () => {}) => {
     const cleanText = typeof text === 'string' ? text.trim() : '';
     if (!cleanText || cleanText.length > 4000 || !mongoose.isValidObjectId(recipientId)) return acknowledge({ error: 'Invalid message.' });
-    const recipient = await User.findById(recipientId).select('_id');
+    const [recipient, sender] = await Promise.all([User.findById(recipientId).select('_id privacy blockedUsers'), User.findById(userId).select('blockedUsers')]);
     if (!recipient) return acknowledge({ error: 'Recipient not found.' });
+    if (!recipient.privacy?.allowMessages || recipient.blockedUsers.some((id) => String(id) === userId) || sender.blockedUsers.some((id) => String(id) === String(recipientId))) return acknowledge({ error: 'This person is not accepting messages.' });
     const message = await Message.create({ sender: userId, recipient: recipientId, text: cleanText });
     await message.populate('sender recipient', 'username avatarUrl');
     const value = message.toObject();
@@ -66,12 +69,17 @@ io.on('connection', async (socket) => {
     acknowledge({ message: value });
   });
 
-  socket.on('call:invite', ({ callId, recipientId } = {}) => {
+  socket.on('call:invite', async ({ callId, recipientId } = {}) => {
     if (typeof callId !== 'string' || !mongoose.isValidObjectId(recipientId) || recipientId === userId) {
       return socket.emit('call:error', { callId, message: 'Choose a valid person to call.' });
     }
+    const [recipient, caller] = await Promise.all([User.findById(recipientId).select('privacy blockedUsers'), User.findById(userId).select('blockedUsers')]);
+    if (!recipient || !recipient.privacy?.allowCalls || recipient.blockedUsers.some((id) => String(id) === userId) || caller.blockedUsers.some((id) => String(id) === String(recipientId))) return socket.emit('call:error', { callId, message: 'This person is not accepting calls.' });
     const recipientSockets = io.sockets.adapter.rooms.get(`user:${recipientId}`);
-    if (!recipientSockets?.size) return socket.emit('call:error', { callId, message: 'This person is offline.' });
+    if (!recipientSockets?.size) {
+      await Notification.create({ recipient: recipientId, actor: userId, type: 'missed_call' });
+      return socket.emit('call:error', { callId, message: 'This person is offline.' });
+    }
     const isBusy = [...activeCalls.values()].some((call) => call.callerId === recipientId || call.calleeId === recipientId || call.callerId === userId || call.calleeId === userId);
     if (isBusy) return socket.emit('call:error', { callId, message: 'One of you is already in a call.' });
     activeCalls.set(callId, { callerId: userId, callerSocketId: socket.id, calleeId: recipientId, calleeSocketId: null });
@@ -109,6 +117,7 @@ io.on('connection', async (socket) => {
     const call = activeCalls.get(callId);
     if (!call || (socket.id !== call.callerSocketId && socket.id !== call.calleeSocketId)) return;
     const otherSocketId = socket.id === call.callerSocketId ? call.calleeSocketId : call.callerSocketId;
+    if (socket.id === call.callerSocketId && !call.calleeSocketId) Notification.create({ recipient: call.calleeId, actor: call.callerId, type: 'missed_call' }).catch((err) => console.error(err.message));
     if (otherSocketId) io.to(otherSocketId).emit('call:ended', { callId });
     io.in(`call:${callId}`).socketsLeave(`call:${callId}`);
     activeCalls.delete(callId);
@@ -154,6 +163,7 @@ io.on('connection', async (socket) => {
       if (call.callerSocketId === socket.id || call.calleeSocketId === socket.id) {
         const otherSocketId = call.callerSocketId === socket.id ? call.calleeSocketId : call.callerSocketId;
         if (otherSocketId) io.to(otherSocketId).emit('call:ended', { callId });
+        if (call.callerSocketId === socket.id && !call.calleeSocketId) Notification.create({ recipient: call.calleeId, actor: call.callerId, type: 'missed_call' }).catch((err) => console.error(err.message));
         activeCalls.delete(callId);
       }
     }
